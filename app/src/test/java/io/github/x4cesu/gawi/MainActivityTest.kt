@@ -19,8 +19,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.waitUntilAtLeastOneExists
+import androidx.test.platform.app.InstrumentationRegistry
 import io.github.x4cesu.gawi.data.HabitForm
 import io.github.x4cesu.gawi.domain.DayState
+import io.github.x4cesu.gawi.kit.Page
 import io.github.x4cesu.gawi.ui.dayText
 import io.github.x4cesu.gawi.widget.HabitWidget
 import io.github.x4cesu.gawi.widget.WidgetUpdater
@@ -32,6 +34,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @OptIn(ExperimentalTestApi::class)
@@ -80,6 +83,17 @@ class PhoneTest : ScreenTest() {
     private val today get() = LocalDate.now()
     private fun state(day: LocalDate) = data().let { it.histories(today).getValue(it.habits.first().id).stateOn(day) }
     private fun tapDay(day: LocalDate) = tap(state(day).word.let { word -> "Walk, ${dayText(day, today)}, $word" })
+
+    @Test
+    fun `a notification does not throw away what is being typed`() {
+        start()
+        tap("Add habit")
+        type("What do you want", "Half typed")
+        val link = shadowOf(MainActivity.pageIntent(rule.activity, Page("today"))).savedIntent
+        rule.runOnUiThread { InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(rule.activity, link) }
+        waitFor("Save or leave this page first.")
+        waitFor("Half typed")
+    }
 
     @Test
     fun `a habit is added, done, missed and seen in the calendar`() {
